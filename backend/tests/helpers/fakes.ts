@@ -4,6 +4,7 @@ import { ConflictError, UnauthorizedError } from '../../src/common/errors';
 import type { NewUser, Role, User, UserRepository } from '../../src/modules/auth/user.repository';
 import type { PasswordHasher } from '../../src/modules/auth/password-hasher';
 import type { TokenPayload, TokenService } from '../../src/modules/auth/token.service';
+import type {EventQueryRepository,EventSearchCriteria,EventSearchResult,} from '../../src/modules/events/event-query.repository';
 
 export class InMemoryUserRepository implements UserRepository {
   users: User[] = [];
@@ -86,5 +87,16 @@ export class InMemoryEventRepository implements EventRepository {
     if (this.events.some((e) => e.code === code && e.id !== exceptId)) {
       throw new ConflictError('EVENT_CODE_TAKEN', 'An event with this code already exists');
     }
+  }
+}
+
+/** Records the criteria it receives. Filtering semantics are covered by the integration tests. */
+export class InMemoryEventQueryRepository implements EventQueryRepository {
+  lastCriteria?: EventSearchCriteria;
+  result: EventSearchResult = { items: [], total: 0 };
+
+  async search(criteria: EventSearchCriteria): Promise<EventSearchResult> {
+    this.lastCriteria = criteria;
+    return this.result;
   }
 }
