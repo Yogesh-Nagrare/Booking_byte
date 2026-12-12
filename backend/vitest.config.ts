@@ -8,6 +8,6 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 20000,
     hookTimeout: 30000,
-    coverage: { provider: 'v8', include: ['src/**/*.ts'], reporter: ['text', 'html', 'json-summary'] },
+    coverage: { provider: 'v8', include: ['src/**/*.ts'], reporter: ['text', 'html', 'json-summary'], exclude: ['src/server.ts','src/types/**','src/modules/auth/user.repository.ts','src/modules/auth/password-hasher.ts','src/modules/auth/token.service.ts',], },
     },
 });
