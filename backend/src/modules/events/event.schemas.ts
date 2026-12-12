@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const category = z.enum(['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'FESTIVAL', 'OTHER']);
+export const eventCategory = z.enum(['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'FESTIVAL', 'OTHER']);
 const startsAt = z.string().datetime({ offset: true }).transform((value) => new Date(value));
 
 const editableFields = {
@@ -12,7 +12,7 @@ const editableFields = {
     .regex(/^[A-Za-z0-9-]+$/, 'Code may contain letters, digits and dashes only'),
   name: z.string().trim().min(2).max(120),
   venue: z.string().trim().min(2).max(120),
-  category,
+  category:eventCategory,
   startsAt,
   pricePaise: z.number().int().min(0).max(10_000_000),
 };
@@ -27,3 +27,4 @@ export const updateEventSchema = z
   .partial()
   .strict()
   .refine((patch) => Object.keys(patch).length > 0, 'At least one field is required');
+  

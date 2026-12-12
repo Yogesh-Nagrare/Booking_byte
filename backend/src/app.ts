@@ -21,7 +21,7 @@ export function createApp(container: Container = buildContainer()) {
   });
   app.use('/api/auth', authRoutes(container.authController));
   app.use('/api/auth', authRoutes(container.authController));
-  app.use('/api/events', eventRoutes(container.eventController, container.tokens));
+  app.use('/api/events', eventRoutes(container.eventController, container.eventQueryController, container.tokens));
   app.use(notFoundHandler);
   app.use(errorHandler);
 
