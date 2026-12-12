@@ -5,6 +5,8 @@ import type { NewUser, Role, User, UserRepository } from '../../src/modules/auth
 import type { PasswordHasher } from '../../src/modules/auth/password-hasher';
 import type { TokenPayload, TokenService } from '../../src/modules/auth/token.service';
 import type {EventQueryRepository,EventSearchCriteria,EventSearchResult,} from '../../src/modules/events/event-query.repository';
+import type {BookTicketsCommand,BookTicketsOutcome,BookingRecord,BookingRepository,} from '../../src/modules/bookings/booking.repository';
+
 
 export class InMemoryUserRepository implements UserRepository {
   users: User[] = [];
@@ -98,5 +100,46 @@ export class InMemoryEventQueryRepository implements EventQueryRepository {
   async search(criteria: EventSearchCriteria): Promise<EventSearchResult> {
     this.lastCriteria = criteria;
     return this.result;
+  }
+}
+
+/** Emulates the database's atomic reservation using the shared in-memory event store. */
+export class InMemoryBookingRepository implements BookingRepository {
+  bookings: BookingRecord[] = [];
+
+  constructor(private readonly events: InMemoryEventRepository) {}
+
+  async findByIdempotencyKey(userId: string, key: string): Promise<BookingRecord | null> {
+    return this.bookings.find((b) => b.userId === userId && b.idempotencyKey === key) ?? null;
+  }
+
+  async create(cmd: BookTicketsCommand): Promise<BookTicketsOutcome> {
+    if (cmd.idempotencyKey) {
+      const duplicate = await this.findByIdempotencyKey(cmd.userId, cmd.idempotencyKey);
+      if (duplicate) return { status: 'duplicate_key', booking: duplicate };
+    }
+    const event = this.events.events.find((e) => e.id === cmd.eventId);
+    if (!event) return { status: 'event_not_found' };
+    if (event.startsAt.getTime() <= cmd.now.getTime()) return { status: 'event_started' };
+    if (event.seatsAvailable < cmd.tickets) {
+      return { status: 'insufficient_seats', seatsAvailable: event.seatsAvailable };
+    }
+
+    event.seatsAvailable -= cmd.tickets;
+    const booking: BookingRecord = {
+      id: `booking-${this.bookings.length + 1}`,
+      reference: `BK-FAKE-${this.bookings.length + 1}`,
+      userId: cmd.userId,
+      eventId: cmd.eventId,
+      tickets: cmd.tickets,
+      unitPricePaise: event.pricePaise,
+      totalPricePaise: event.pricePaise * cmd.tickets,
+      status: 'CONFIRMED',
+      bookedAt: cmd.now,
+      cancelledAt: null,
+      idempotencyKey: cmd.idempotencyKey ?? null,
+    };
+    this.bookings.push(booking);
+    return { status: 'booked', booking };
   }
 }
