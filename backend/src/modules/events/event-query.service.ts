@@ -1,0 +1,56 @@
+import type { Clock } from '../../common/clock';
+import { ValidationError } from '../../common/errors';
+import type { Paged } from '../../common/pagination';
+import type { EventQueryRepository, EventFilters, EventSort, SortOrder } from './event-query.repository';
+import type { EventRecord } from './event.repository';
+
+export interface EventSearchInput extends EventFilters {
+  sort?: EventSort;
+  order?: SortOrder;
+  page?: number;
+  pageSize?: number;
+}
+
+export const DEFAULT_PAGE_SIZE = 20;
+
+/** Read side of events: upcoming list and search. Writes live in EventService. */
+export class EventQueryService {
+  constructor(
+    private readonly events: EventQueryRepository,
+    private readonly clock: Clock,
+  ) {}
+
+  async search(input: EventSearchInput = {}): Promise<Paged<EventRecord>> {
+    this.assertOrdered(input.from, input.to, 'INVALID_DATE_RANGE', '"from" must not be after "to"');
+    this.assertOrdered(
+      input.minPricePaise,
+      input.maxPricePaise,
+      'INVALID_PRICE_RANGE',
+      '"minPricePaise" must not exceed "maxPricePaise"',
+    );
+
+    const page = input.page ?? 1;
+    const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
+    const { items, total } = await this.events.search({
+      ...input,
+      startsAfter: this.clock.now(), // "upcoming" is decided here, using the injected clock
+      sort: input.sort ?? 'date',
+      order: input.order ?? 'asc',
+      page,
+      pageSize,
+    });
+
+    return { items, page, pageSize, total, totalPages: Math.ceil(total / pageSize) };
+  }
+
+  private assertOrdered(
+    min: Date | number | undefined,
+    max: Date | number | undefined,
+    code: string,
+    message: string,
+  ): void {
+    if (min !== undefined && max !== undefined && Number(min) > Number(max)) {
+      throw new ValidationError(code, message);
+    }
+  }
+}
