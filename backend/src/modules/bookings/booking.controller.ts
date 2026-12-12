@@ -1,11 +1,11 @@
 import type { Request, Response } from 'express';
 import { UnauthorizedError } from '../../common/errors';
 import type { BookingRecord } from './booking.repository';
-import { bookTicketsSchema, idempotencyKeySchema } from './booking.schemas';
+import { bookTicketsSchema, idempotencyKeySchema, listMyBookingsSchema  } from './booking.schemas';
 import type { BookingService } from './booking.service';
 
 /** Public shape of a booking: hides the internal idempotency key. */
-export function toBookingResponse(booking: BookingRecord) {
+export function toBookingResponse<T extends BookingRecord>(booking: T): Omit<T, 'idempotencyKey'> {
   const { idempotencyKey: _idempotencyKey, ...publicFields } = booking;
   return publicFields;
 }
@@ -23,6 +23,17 @@ export class BookingController {
       idempotencyKey,
     });
     res.status(replayed ? 200 : 201).json(toBookingResponse(booking));
+  };
+
+    listMine = async (req: Request, res: Response): Promise<void> => {
+    const query = listMyBookingsSchema.parse(req.query);
+    const page = await this.bookings.listForUser(this.userId(req), query);
+    res.json({ ...page, items: page.items.map(toBookingResponse) });
+  };
+
+  cancel = async (req: Request, res: Response): Promise<void> => {
+    const booking = await this.bookings.cancel(this.userId(req), String(req.params.id));
+    res.json(toBookingResponse(booking));
   };
 
   private userId(req: Request): string {

@@ -6,6 +6,7 @@ import type {
   BookTicketsOutcome,
   BookingRecord,
   BookingRepository,
+  BookingWithEvent, CancelBookingCommand, CancelBookingOutcome, PageRequest
 } from './booking.repository';
 
 const newReference = (): string => `BK-${randomBytes(5).toString('hex').toUpperCase()}`;
@@ -35,6 +36,59 @@ export class PrismaBookingRepository implements BookingRepository {
       }
       throw err;
     }
+  }
+
+    async cancel(cmd: CancelBookingCommand): Promise<CancelBookingOutcome> {
+    return this.prisma.$transaction(
+      async (tx): Promise<CancelBookingOutcome> => {
+        // One guarded update decides the winner. A parallel cancel waits on the row lock,
+        // then re-checks "status = CONFIRMED" and matches nothing, so seats return only once.
+        const { count } = await tx.booking.updateMany({
+          where: {
+            id: cmd.bookingId,
+            userId: cmd.userId,
+            status: 'CONFIRMED',
+            event: { startsAt: { gt: cmd.now } },
+          },
+          data: { status: 'CANCELLED', cancelledAt: cmd.now },
+        });
+        if (count === 0) return this.explainCancelFailure(tx, cmd);
+
+        const booking = await tx.booking.findUniqueOrThrow({ where: { id: cmd.bookingId } });
+        await tx.event.update({
+          where: { id: booking.eventId },
+          data: { seatsAvailable: { increment: booking.tickets } },
+        });
+        return { status: 'cancelled', booking };
+      },
+      { maxWait: 15_000, timeout: 20_000 },
+    );
+  }
+
+  async findByUser(userId: string, { page, pageSize }: PageRequest): Promise<{ items: BookingWithEvent[]; total: number }> {
+    const where = { userId };
+    const [items, total] = await this.prisma.$transaction([
+      this.prisma.booking.findMany({
+        where,
+        include: {
+          event: { select: { id: true, code: true, name: true, venue: true, category: true, startsAt: true } },
+        },
+        orderBy: [{ bookedAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      this.prisma.booking.count({ where }),
+    ]);
+    return { items, total };
+  }
+
+  /** Only called after the guarded update matched nothing: works out why, for a clear error. */
+  private async explainCancelFailure(tx: Prisma.TransactionClient, cmd: CancelBookingCommand): Promise<CancelBookingOutcome> {
+    const booking = await tx.booking.findUnique({ where: { id: cmd.bookingId } });
+    if (!booking) return { status: 'not_found' };
+    if (booking.userId !== cmd.userId) return { status: 'not_owner' };
+    if (booking.status === 'CANCELLED') return { status: 'already_cancelled' };
+    return { status: 'event_started' };
   }
 
   private async reserveAndRecord(tx: Prisma.TransactionClient, cmd: BookTicketsCommand): Promise<BookTicketsOutcome> {

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { MAX_TICKETS_PER_BOOKING } from './booking.rules';
+import { pagingFields } from '../../common/pagination';
 
+export const listMyBookingsSchema = z.object(pagingFields).strict();
 export const bookTicketsSchema = z
   .object({ tickets: z.number().int().min(1).max(MAX_TICKETS_PER_BOOKING) })
   .strict();

@@ -8,6 +8,8 @@ export function bookingRoutes(controller: BookingController, tokens: TokenServic
   const router = Router();
   const authed = authenticate(tokens);
 
+  router.get('/bookings/me', authed, controller.listMine);
+  router.post('/bookings/:id/cancel', authed, controller.cancel);
   router.post('/events/:id/book', authed, controller.book);
   // Phase 5: GET /bookings/me and POST /bookings/:id/cancel
 
