@@ -1,4 +1,5 @@
 export type BookingStatus = 'CONFIRMED' | 'CANCELLED';
+import type { EventCategory } from '../events/event.repository';
 
 export interface BookingRecord {
   id: string;
@@ -38,4 +39,40 @@ export interface BookingRepository {
    */
   create(command: BookTicketsCommand): Promise<BookTicketsOutcome>;
   findByIdempotencyKey(userId: string, key: string): Promise<BookingRecord | null>;
+    /** Must flip the status and return the seats atomically: both happen or neither, and only once. */
+  cancel(command: CancelBookingCommand): Promise<CancelBookingOutcome>;
+  /** The user's bookings, newest first, each with an event summary. */
+  findByUser(userId: string, page: PageRequest): Promise<{ items: BookingWithEvent[]; total: number }>;
 }
+
+export interface BookingEventSummary {
+  id: string;
+  code: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  startsAt: Date;
+}
+
+export interface BookingWithEvent extends BookingRecord {
+  event: BookingEventSummary;
+}
+
+export interface PageRequest {
+  page: number;
+  pageSize: number;
+}
+
+export interface CancelBookingCommand {
+  bookingId: string;
+  userId: string;
+  /** The current time, supplied by the service's Clock. */
+  now: Date;
+}
+
+export type CancelBookingOutcome =
+  | { status: 'cancelled'; booking: BookingRecord }
+  | { status: 'not_found' }
+  | { status: 'not_owner' }
+  | { status: 'already_cancelled' }
+  | { status: 'event_started' };

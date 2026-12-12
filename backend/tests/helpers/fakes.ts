@@ -5,7 +5,7 @@ import type { NewUser, Role, User, UserRepository } from '../../src/modules/auth
 import type { PasswordHasher } from '../../src/modules/auth/password-hasher';
 import type { TokenPayload, TokenService } from '../../src/modules/auth/token.service';
 import type {EventQueryRepository,EventSearchCriteria,EventSearchResult,} from '../../src/modules/events/event-query.repository';
-import type {BookTicketsCommand,BookTicketsOutcome,BookingRecord,BookingRepository,} from '../../src/modules/bookings/booking.repository';
+import type {BookTicketsCommand,BookTicketsOutcome,BookingRecord,BookingRepository,BookingWithEvent,CancelBookingCommand,CancelBookingOutcome,PageRequest,} from '../../src/modules/bookings/booking.repository';
 
 
 export class InMemoryUserRepository implements UserRepository {
@@ -149,5 +149,29 @@ export class InMemoryBookingRepository implements BookingRepository {
     };
     this.bookings.push(booking);
     return { status: 'booked', booking };
+  }
+    async cancel(cmd: CancelBookingCommand): Promise<CancelBookingOutcome> {
+    const booking = this.bookings.find((b) => b.id === cmd.bookingId);
+    if (!booking) return { status: 'not_found' };
+    if (booking.userId !== cmd.userId) return { status: 'not_owner' };
+    if (booking.status === 'CANCELLED') return { status: 'already_cancelled' };
+    const event = this.events.events.find((e) => e.id === booking.eventId)!;
+    if (event.startsAt.getTime() <= cmd.now.getTime()) return { status: 'event_started' };
+
+    booking.status = 'CANCELLED';
+    booking.cancelledAt = cmd.now;
+    event.seatsAvailable += booking.tickets;
+    return { status: 'cancelled', booking };
+  }
+
+  async findByUser(userId: string, { page, pageSize }: PageRequest): Promise<{ items: BookingWithEvent[]; total: number }> {
+    const mine = this.bookings
+      .filter((b) => b.userId === userId)
+      .sort((a, b) => b.bookedAt.getTime() - a.bookedAt.getTime());
+    const items = mine.slice((page - 1) * pageSize, page * pageSize).map((b) => {
+      const e = this.events.events.find((ev) => ev.id === b.eventId)!;
+      return { ...b, event: { id: e.id, code: e.code, name: e.name, venue: e.venue, category: e.category, startsAt: e.startsAt } };
+    });
+    return { items, total: mine.length };
   }
 }
