@@ -85,6 +85,14 @@ export class InMemoryEventRepository implements EventRepository {
     return true;
   }
 
+    async addSeats(id: string, seats: number): Promise<EventRecord | null> {
+    const event = this.events.find((e) => e.id === id);
+    if (!event) return null;
+    event.capacity += seats;
+    event.seatsAvailable += seats;
+    return event;
+  }
+
   private assertCodeFree(code: string, exceptId?: string): void {
     if (this.events.some((e) => e.code === code && e.id !== exceptId)) {
       throw new ConflictError('EVENT_CODE_TAKEN', 'An event with this code already exists');

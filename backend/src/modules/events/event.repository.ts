@@ -26,4 +26,7 @@ export interface EventRepository {
   update(id: string, patch: EventPatch): Promise<EventRecord | null>;
   /** Returns false when the event does not exist. */
   delete(id: string): Promise<boolean>;
+  
+  /** Atomically raises capacity and seatsAvailable by `seats`. Returns null when the event does not exist. */
+  addSeats(id: string, seats: number): Promise<EventRecord | null>;
 }

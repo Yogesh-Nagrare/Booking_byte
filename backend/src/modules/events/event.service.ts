@@ -39,6 +39,14 @@ export class EventService {
     if (!(await this.events.delete(id))) throw this.notFound();
   }
 
+    async addSeats(id: string, seats: number): Promise<EventRecord> {
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new ValidationError('INVALID_SEAT_COUNT', 'Seats must be a whole number of at least 1');
+    }
+    const updated = await this.events.addSeats(id, seats);
+    if (!updated) throw this.notFound();
+    return updated;
+    }
   private assertStartsInFuture(startsAt: Date): void {
     if (startsAt.getTime() <= this.clock.now().getTime()) {
       throw new ValidationError('EVENT_IN_PAST', 'Event must start in the future');

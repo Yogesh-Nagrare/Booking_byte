@@ -1,9 +1,7 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import { ConflictError } from '../../common/errors';
+import { isRecordNotFound, isUniqueViolation } from '../../common/prisma-errors';
 import type { EventPatch, EventRecord, EventRepository, NewEvent } from './event.repository';
-
-const isCode = (err: unknown, code: string): boolean =>
-  err instanceof Prisma.PrismaClientKnownRequestError && err.code === code;
 
 export class PrismaEventRepository implements EventRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -24,8 +22,21 @@ export class PrismaEventRepository implements EventRepository {
     try {
       return await this.prisma.event.update({ where: { id }, data: patch });
     } catch (err) {
-      if (isCode(err, 'P2025')) return null; // record not found
+      if (isRecordNotFound(err)) return null;
       throw this.mapCodeConflict(err);
+    }
+  }
+
+  /** Increments happen in SQL (SET x = x + n), so concurrent bookings are never lost. */
+  async addSeats(id: string, seats: number): Promise<EventRecord | null> {
+    try {
+      return await this.prisma.event.update({
+        where: { id },
+        data: { capacity: { increment: seats }, seatsAvailable: { increment: seats } },
+      });
+    } catch (err) {
+      if (isRecordNotFound(err)) return null;
+      throw err;
     }
   }
 
@@ -34,14 +45,14 @@ export class PrismaEventRepository implements EventRepository {
       await this.prisma.event.delete({ where: { id } });
       return true;
     } catch (err) {
-      if (isCode(err, 'P2025')) return false;
+      if (isRecordNotFound(err)) return false;
       throw err;
     }
   }
 
   /** The unique index is the real guard against concurrent duplicate codes. */
   private mapCodeConflict(err: unknown): unknown {
-    return isCode(err, 'P2002')
+    return isUniqueViolation(err)
       ? new ConflictError('EVENT_CODE_TAKEN', 'An event with this code already exists')
       : err;
   }
