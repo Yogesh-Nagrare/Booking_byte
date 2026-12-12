@@ -1,7 +1,6 @@
 import type { Request, Response } from 'express';
 import type { EventService } from './event.service';
-import { createEventSchema, updateEventSchema } from './event.schemas';
-
+import { addSeatsSchema, createEventSchema, updateEventSchema } from './event.schemas';
 export class EventController {
   constructor(private readonly events: EventService) {}
 
@@ -22,5 +21,10 @@ export class EventController {
   remove = async (req: Request, res: Response): Promise<void> => {
     await this.events.delete(String(req.params.id));
     res.status(204).send();
+  };
+
+    addSeats = async (req: Request, res: Response): Promise<void> => {
+    const { seats } = addSeatsSchema.parse(req.body);
+    res.json(await this.events.addSeats(String(req.params.id), seats));
   };
 }

@@ -28,3 +28,4 @@ export const updateEventSchema = z
   .strict()
   .refine((patch) => Object.keys(patch).length > 0, 'At least one field is required');
   
+export const addSeatsSchema = z.object({ seats: z.number().int().min(1).max(100_000) }).strict();

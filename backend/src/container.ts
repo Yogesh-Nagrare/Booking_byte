@@ -14,12 +14,17 @@ import { EventService } from './modules/events/event.service';
 import { PrismaEventQueryRepository } from './modules/events/prisma-event-query.repository';
 import { PrismaEventRepository } from './modules/events/prisma-event.repository';
 
+import { BookingController } from './modules/bookings/booking.controller';
+import { BookingService } from './modules/bookings/booking.service';
+import { PrismaBookingRepository } from './modules/bookings/prisma-booking.repository';
+
 export interface Container {
   prisma: PrismaClient;
   tokens: TokenService;
   authController: AuthController;
   eventController: EventController;
   eventQueryController: EventQueryController;
+  bookingController: BookingController;
 }
 
 /** Composition root: the only place concrete classes are wired together. */
@@ -31,12 +36,13 @@ export function buildContainer(): Container {
   const authService = new AuthService(new PrismaUserRepository(prisma), new BcryptPasswordHasher(), tokens);
   const eventService = new EventService(new PrismaEventRepository(prisma), clock);
   const eventQueryService = new EventQueryService(new PrismaEventQueryRepository(prisma), clock);
-
+  const bookingService = new BookingService(new PrismaBookingRepository(prisma), clock);
   return {
     prisma,
     tokens,
     authController: new AuthController(authService),
     eventController: new EventController(eventService),
     eventQueryController: new EventQueryController(eventQueryService),
+    bookingController: new BookingController(bookingService),
   };
 }

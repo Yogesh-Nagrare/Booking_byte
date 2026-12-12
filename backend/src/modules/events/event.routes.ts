@@ -20,6 +20,7 @@ export function eventRoutes(
   router.get('/search', queries.search);
 
   router.post('/', adminOnly, commands.create);
+  router.post('/:id/add-seats', adminOnly, commands.addSeats);
   router.get('/:id', commands.getById);
   router.put('/:id', adminOnly, commands.update);
   router.delete('/:id', adminOnly, commands.remove);

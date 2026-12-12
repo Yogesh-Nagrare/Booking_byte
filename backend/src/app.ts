@@ -6,7 +6,7 @@ import { buildContainer, type Container } from './container';
 import { errorHandler, notFoundHandler } from './common/error-handler';
 import { authRoutes } from './modules/auth/auth.routes';
 import { eventRoutes } from './modules/events/event.routes';
-
+import { bookingRoutes } from './modules/bookings/booking.routes';
 
 /** App factory: no listening here, so tests can use it without opening a port. */
 export function createApp(container: Container = buildContainer()) {
@@ -19,6 +19,7 @@ export function createApp(container: Container = buildContainer()) {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+  app.use('/api', bookingRoutes(container.bookingController, container.tokens));
   app.use('/api/auth', authRoutes(container.authController));
   app.use('/api/auth', authRoutes(container.authController));
   app.use('/api/events', eventRoutes(container.eventController, container.eventQueryController, container.tokens));

@@ -1,6 +1,6 @@
 import type { PrismaClient } from '@prisma/client';
 import { ConflictError } from '../../common/errors';
-import { isRecordNotFound, isUniqueViolation } from '../../common/prisma-errors';
+import { isForeignKeyViolation, isRecordNotFound, isUniqueViolation } from '../../common/prisma-errors';
 import type { EventPatch, EventRecord, EventRepository, NewEvent } from './event.repository';
 
 export class PrismaEventRepository implements EventRepository {
@@ -40,12 +40,15 @@ export class PrismaEventRepository implements EventRepository {
     }
   }
 
-  async delete(id: string): Promise<boolean> {
+    async delete(id: string): Promise<boolean> {
     try {
       await this.prisma.event.delete({ where: { id } });
       return true;
     } catch (err) {
       if (isRecordNotFound(err)) return false;
+      if (isForeignKeyViolation(err)) {
+        throw new ConflictError('EVENT_HAS_BOOKINGS', 'Event has bookings and cannot be deleted');
+      }
       throw err;
     }
   }
