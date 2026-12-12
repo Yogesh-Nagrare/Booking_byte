@@ -1,8 +1,8 @@
 import type { Clock } from '../../common/clock';
-import { ConflictError, NotFoundError, ValidationError } from '../../common/errors';
-import type { BookingRecord, BookingRepository } from './booking.repository';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../common/errors';
+import { DEFAULT_PAGE_SIZE, type Paged } from '../../common/pagination';
+import type { BookingRecord, BookingRepository, BookingWithEvent } from './booking.repository';
 import { MAX_TICKETS_PER_BOOKING } from './booking.rules';
-
 export interface BookTicketsInput {
   userId: string;
   eventId: string;
@@ -14,6 +14,10 @@ export interface BookTicketsResult {
   booking: BookingRecord;
   /** True when this was a repeat of an earlier request with the same idempotency key. */
   replayed: boolean;
+}
+export interface BookingView extends BookingWithEvent {
+  /** True only for a confirmed booking whose event has not started. */
+  canCancel: boolean;
 }
 
 export class BookingService {
@@ -50,6 +54,42 @@ export class BookingService {
     }
   }
 
+    async cancel(userId: string, bookingId: string): Promise<BookingRecord> {
+    const outcome = await this.bookings.cancel({ bookingId, userId, now: this.clock.now() });
+    switch (outcome.status) {
+      case 'cancelled':
+        return outcome.booking;
+      case 'not_found':
+        throw new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found');
+      case 'not_owner':
+        throw new ForbiddenError('NOT_BOOKING_OWNER', 'You can only cancel your own bookings');
+      case 'already_cancelled':
+        throw new ConflictError('ALREADY_CANCELLED', 'This booking is already cancelled');
+      case 'event_started':
+        throw new ConflictError('CANCELLATION_CLOSED', 'The event has started, so this booking can no longer be cancelled');
+    }
+  }
+
+  async listForUser(
+    userId: string,
+    input: { page?: number; pageSize?: number } = {},
+  ): Promise<Paged<BookingView>> {
+    const page = input.page ?? 1;
+    const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
+    const now = this.clock.now().getTime();
+
+    const { items, total } = await this.bookings.findByUser(userId, { page, pageSize });
+    return {
+      items: items.map((b) => ({
+        ...b,
+        canCancel: b.status === 'CONFIRMED' && b.event.startsAt.getTime() > now,
+      })),
+      page,
+      pageSize,
+      total,
+      totalPages: Math.ceil(total / pageSize),
+    };
+  }
   private replay(existing: BookingRecord, input: BookTicketsInput): BookTicketsResult {
     if (existing.eventId !== input.eventId || existing.tickets !== input.tickets) {
       throw new ConflictError('IDEMPOTENCY_KEY_REUSED', 'This idempotency key was already used for a different request');
