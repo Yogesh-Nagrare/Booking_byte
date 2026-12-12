@@ -1,3 +1,5 @@
+import type { Clock } from '../../src/common/clock';
+import type { EventPatch, EventRecord, EventRepository, NewEvent } from '../../src/modules/events/event.repository';
 import { ConflictError, UnauthorizedError } from '../../src/common/errors';
 import type { NewUser, Role, User, UserRepository } from '../../src/modules/auth/user.repository';
 import type { PasswordHasher } from '../../src/modules/auth/password-hasher';
@@ -39,5 +41,50 @@ export class FakeTokenService implements TokenService {
       throw new UnauthorizedError('INVALID_TOKEN', 'Invalid or expired token');
     }
     return { sub, role: role as Role };
+  }
+}
+
+export class FixedClock implements Clock {
+  constructor(private readonly current: Date) {}
+  now(): Date {
+    return new Date(this.current);
+  }
+}
+
+export class InMemoryEventRepository implements EventRepository {
+  events: EventRecord[] = [];
+  private seq = 0;
+
+  async findById(id: string): Promise<EventRecord | null> {
+    return this.events.find((e) => e.id === id) ?? null;
+  }
+
+  async create(data: NewEvent): Promise<EventRecord> {
+    this.assertCodeFree(data.code);
+    const now = new Date();
+    const event: EventRecord = { id: `event-${++this.seq}`, createdAt: now, updatedAt: now, ...data };
+    this.events.push(event);
+    return event;
+  }
+
+  async update(id: string, patch: EventPatch): Promise<EventRecord | null> {
+    const event = this.events.find((e) => e.id === id);
+    if (!event) return null;
+    if (patch.code !== undefined) this.assertCodeFree(patch.code, id);
+    Object.assign(event, patch, { updatedAt: new Date() });
+    return event;
+  }
+
+  async delete(id: string): Promise<boolean> {
+    const index = this.events.findIndex((e) => e.id === id);
+    if (index < 0) return false;
+    this.events.splice(index, 1);
+    return true;
+  }
+
+  private assertCodeFree(code: string, exceptId?: string): void {
+    if (this.events.some((e) => e.code === code && e.id !== exceptId)) {
+      throw new ConflictError('EVENT_CODE_TAKEN', 'An event with this code already exists');
+    }
   }
 }
