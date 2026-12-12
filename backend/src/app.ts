@@ -5,6 +5,8 @@ import { env } from './config/env';
 import { buildContainer, type Container } from './container';
 import { errorHandler, notFoundHandler } from './common/error-handler';
 import { authRoutes } from './modules/auth/auth.routes';
+import { eventRoutes } from './modules/events/event.routes';
+
 
 /** App factory: no listening here, so tests can use it without opening a port. */
 export function createApp(container: Container = buildContainer()) {
@@ -18,7 +20,8 @@ export function createApp(container: Container = buildContainer()) {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', authRoutes(container.authController));
-
+  app.use('/api/auth', authRoutes(container.authController));
+  app.use('/api/events', eventRoutes(container.eventController, container.tokens));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

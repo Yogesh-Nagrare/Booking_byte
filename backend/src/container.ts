@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { SystemClock } from './common/clock';
 import { env } from './config/env';
 import { AuthController } from './modules/auth/auth.controller';
 import { AuthService } from './modules/auth/auth.service';
@@ -6,17 +7,30 @@ import { BcryptPasswordHasher } from './modules/auth/bcrypt-password-hasher';
 import { JwtTokenService } from './modules/auth/jwt-token.service';
 import { PrismaUserRepository } from './modules/auth/prisma-user.repository';
 import type { TokenService } from './modules/auth/token.service';
+import { EventController } from './modules/events/event.controller';
+import { EventService } from './modules/events/event.service';
+import { PrismaEventRepository } from './modules/events/prisma-event.repository';
 
 export interface Container {
   prisma: PrismaClient;
   tokens: TokenService;
   authController: AuthController;
+  eventController: EventController;
 }
 
 /** Composition root: the only place concrete classes are wired together. */
 export function buildContainer(): Container {
   const prisma = new PrismaClient();
+  const clock = new SystemClock();
   const tokens = new JwtTokenService(env.JWT_SECRET, env.JWT_EXPIRES_IN);
+
   const authService = new AuthService(new PrismaUserRepository(prisma), new BcryptPasswordHasher(), tokens);
-  return { prisma, tokens, authController: new AuthController(authService) };
+  const eventService = new EventService(new PrismaEventRepository(prisma), clock);
+
+  return {
+    prisma,
+    tokens,
+    authController: new AuthController(authService),
+    eventController: new EventController(eventService),
+  };
 }
