@@ -18,6 +18,9 @@ const event: EventItem = {
   pricePaise: 80000,
   capacity: 100,
   seatsAvailable: 10,
+  address: null,
+  latitude: null,
+  longitude: null,
   createdAt: '2029-01-01T00:00:00.000Z',
   updatedAt: '2029-01-01T00:00:00.000Z',
 };

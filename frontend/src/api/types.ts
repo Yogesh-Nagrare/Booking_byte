@@ -26,6 +26,11 @@ export interface EventItem {
   seatsAvailable: number;
   createdAt: string;
   updatedAt: string;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** Present only on location searches. */
+  distanceKm?: number;
 }
 
 export interface Paged<T> {
