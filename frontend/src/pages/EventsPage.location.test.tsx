@@ -33,7 +33,7 @@ const paged = (items: unknown[]) => ({ items, page: 1, pageSize: 12, total: item
 describe('EventsPage location features', () => {
   const fetchMock = vi.fn();
   const respondWith = (body: unknown) => fetchMock.mockImplementation(async () => json(body));
-  const lastUrl = () => new URL(String(fetchMock.mock.calls.at(-1)![0]));
+  const lastUrl = () => new URL(String(fetchMock.mock.calls.filter(([u]) => String(u).includes('/events/search')).at(-1)![0]));
   const renderEvents = (route = '/events') =>
     renderAt(
       <Routes>
