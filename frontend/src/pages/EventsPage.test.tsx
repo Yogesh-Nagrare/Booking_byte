@@ -184,4 +184,32 @@ describe('EventsPage', () => {
     await screen.findByText('Jazz Night');
     expect(screen.queryByRole('navigation', { name: /pagination/i })).not.toBeInTheDocument();
   });
+    it('opens the booking dialog from a card and closes it again', async () => {
+    const user = userEvent.setup();
+    respondWith(paged([event()]));
+    renderEvents();
+    await screen.findByText('Jazz Night');
+
+    await user.click(screen.getByRole('button', { name: 'Book Jazz Night' }));
+    expect(screen.getByRole('dialog', { name: 'Book Jazz Night' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /not now/i }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('disables Book for sold-out and started events', async () => {
+    respondWith(
+      paged([
+        event({ id: 'e1', name: 'Open Show' }),
+        event({ id: 'e2', name: 'Sold Show', seatsAvailable: 0 }),
+        event({ id: 'e3', name: 'Old Show', startsAt: '2020-01-01T10:00:00.000Z' }),
+      ]),
+    );
+    renderEvents();
+    await screen.findByText('Open Show');
+
+    expect(screen.getByRole('button', { name: 'Book Open Show' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Book Sold Show' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Book Old Show' })).toBeDisabled();
+  });
 });

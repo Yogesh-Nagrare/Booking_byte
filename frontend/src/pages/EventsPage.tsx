@@ -8,9 +8,14 @@ import { EventGridSkeleton } from '../features/events/EventGridSkeleton';
 import { parseFilters, toSearchParams, type EventFilterState } from '../features/events/search-params';
 import { useEvents } from '../features/events/useEvents';
 import { getErrorMessage } from '../lib/errors';
+import { useState } from 'react';
+import type { EventItem } from '../api/types';
+import { BookingDialog } from '../features/bookings/BookingDialog';
+
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const filters = parseFilters(searchParams);
   const { data, isPending, isError, error, refetch, isFetching } = useEvents(filters);
 
@@ -59,13 +64,13 @@ export function EventsPage() {
             <p className="mb-3 text-sm text-slate-600">{`${data.total} ${data.total === 1 ? 'event' : 'events'} found`}</p>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {data.items.map((event) => (
-                <EventCard key={event.id} event={event} now={now} />
-              ))}
+                <EventCard key={event.id} event={event} now={now} onBook={setSelectedEvent} />              ))}
             </div>
             <Pagination page={filters.page} totalPages={data.totalPages} onChange={(page) => apply({ ...filters, page })} />
           </div>
         )}
       </section>
+      {selectedEvent && <BookingDialog event={selectedEvent} onClose={() => setSelectedEvent(null)} />}
     </div>
   );
 }
