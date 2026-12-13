@@ -1,3 +1,4 @@
+import { BookingQr } from './BookingQr';
 import type { BookingWithEvent } from '../../api/types';
 import { Button } from '../../components/ui/Button';
 import { formatEventDate } from '../../lib/dates';
@@ -55,7 +56,8 @@ export function BookingCard({ booking, onCancel, now = new Date() }: BookingCard
         </div>
       </dl>
 
-      {booking.canCancel && (
+      <BookingQr booking={booking} />
+      {booking.canCancel && !booking.checkedInAt && (
         <div className="mt-4 flex justify-end">
           <Button variant="danger" aria-label={`Cancel booking ${booking.reference}`} onClick={() => onCancel(booking)}>
             Cancel booking

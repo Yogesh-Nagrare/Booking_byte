@@ -1,3 +1,4 @@
+import { checkInRoutes } from './modules/checkin/checkin.routes';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -23,6 +24,7 @@ export function createApp(container: Container = buildContainer()) {
   app.use('/api/auth', authRoutes(container.authController));
   app.use('/api/auth', authRoutes(container.authController));
   app.use('/api/events', eventRoutes(container.eventController, container.eventQueryController, container.tokens));
+  app.use('/api', checkInRoutes(container.prisma, container.tokens));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

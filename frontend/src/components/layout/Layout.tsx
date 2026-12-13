@@ -23,6 +23,7 @@ export function Layout() {
               <NavLink to="/bookings" className={linkClass}>
                 My Bookings
               </NavLink>
+              {isAdmin && <NavLink to="/checkin" className={linkClass}>Check-in</NavLink>}
               {isAdmin && (
                 <NavLink to="/admin" className={linkClass}>
                   Admin

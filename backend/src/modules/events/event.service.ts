@@ -12,11 +12,14 @@ export class EventService {
     private readonly clock: Clock,
   ) {}
 
-  async create(input: CreateEventInput): Promise<EventRecord> {
+    async create(input: CreateEventInput): Promise<EventRecord> {
     this.assertStartsInFuture(input.startsAt);
     return this.events.create({
       ...input,
       code: normalizeCode(input.code),
+      address: input.address ?? null,
+      latitude: input.latitude ?? null,
+      longitude: input.longitude ?? null,
       seatsAvailable: input.capacity, // a new event starts with every seat available
     });
   }

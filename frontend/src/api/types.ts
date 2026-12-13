@@ -52,6 +52,7 @@ export interface Booking {
   status: BookingStatus;
   bookedAt: string;
   cancelledAt: string | null;
+  checkedInAt?: string | null;
 }
 
 export interface BookingWithEvent extends Booking {

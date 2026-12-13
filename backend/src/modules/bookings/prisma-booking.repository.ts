@@ -1,3 +1,4 @@
+import { ConflictError } from '../../common/errors';
 import { randomBytes } from 'node:crypto';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { isUniqueViolation } from '../../common/prisma-errors';
@@ -48,6 +49,7 @@ export class PrismaBookingRepository implements BookingRepository {
             id: cmd.bookingId,
             userId: cmd.userId,
             status: 'CONFIRMED',
+            checkedInAt: null,
             event: { startsAt: { gt: cmd.now } },
           },
           data: { status: 'CANCELLED', cancelledAt: cmd.now },
@@ -88,6 +90,7 @@ export class PrismaBookingRepository implements BookingRepository {
     if (!booking) return { status: 'not_found' };
     if (booking.userId !== cmd.userId) return { status: 'not_owner' };
     if (booking.status === 'CANCELLED') return { status: 'already_cancelled' };
+    if (booking.checkedInAt) throw new ConflictError('ALREADY_CHECKED_IN', 'This ticket has already been used.');
     return { status: 'event_started' };
   }
 

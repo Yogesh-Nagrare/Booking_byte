@@ -68,6 +68,7 @@ model Booking {
   status          BookingStatus @default(CONFIRMED)
   bookedAt        DateTime      @map("booked_at")
   cancelledAt     DateTime?     @map("cancelled_at")
+  checkedInAt     DateTime?     @map("checked_in_at")
   idempotencyKey  String?       @map("idempotency_key")
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)

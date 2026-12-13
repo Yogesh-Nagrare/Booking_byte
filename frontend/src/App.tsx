@@ -1,3 +1,4 @@
+import { CheckInPage } from './pages/CheckInPage';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/layout/Layout';
 import { AdminRoute, ProtectedRoute } from './features/auth/ProtectedRoute';
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/events" element={<EventsPage />} />
           <Route path="/bookings" element={<MyBookingsPage />} />
           <Route element={<AdminRoute />}>
+            <Route path="/checkin" element={<CheckInPage />} />
             <Route path="/admin" element={<AdminPage />} />
           </Route>
         </Route>

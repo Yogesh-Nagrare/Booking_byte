@@ -1,9 +1,7 @@
 import type { Clock } from '../../common/clock';
 import { ValidationError } from '../../common/errors';
 import { DEFAULT_PAGE_SIZE, type Paged } from '../../common/pagination';
-import type { EventQueryRepository, EventFilters, EventSort, SortOrder } from './event-query.repository';
-import type { EventRecord } from './event.repository';
-
+import type { EventFilters, EventQueryRepository, EventSearchItem, EventSort, SortOrder } from './event-query.repository';
 
 export interface EventSearchInput extends EventFilters {
   sort?: EventSort;
@@ -12,8 +10,6 @@ export interface EventSearchInput extends EventFilters {
   pageSize?: number;
 }
 
-// export const DEFAULT_PAGE_SIZE = 20;
-
 /** Read side of events: upcoming list and search. Writes live in EventService. */
 export class EventQueryService {
   constructor(
@@ -21,7 +17,7 @@ export class EventQueryService {
     private readonly clock: Clock,
   ) {}
 
-  async search(input: EventSearchInput = {}): Promise<Paged<EventRecord>> {
+  async search(input: EventSearchInput = {}): Promise<Paged<EventSearchItem>> {
     this.assertOrdered(input.from, input.to, 'INVALID_DATE_RANGE', '"from" must not be after "to"');
     this.assertOrdered(
       input.minPricePaise,
@@ -29,6 +25,9 @@ export class EventQueryService {
       'INVALID_PRICE_RANGE',
       '"minPricePaise" must not exceed "maxPricePaise"',
     );
+    if (input.sort === 'distance' && !input.near) {
+      throw new ValidationError('DISTANCE_SORT_NEEDS_LOCATION', 'Sorting by distance needs lat and lng');
+    }
 
     const page = input.page ?? 1;
     const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
