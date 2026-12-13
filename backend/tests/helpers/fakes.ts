@@ -62,10 +62,18 @@ export class InMemoryEventRepository implements EventRepository {
     return this.events.find((e) => e.id === id) ?? null;
   }
 
-  async create(data: NewEvent): Promise<EventRecord> {
+    async create(data: NewEvent): Promise<EventRecord> {
     this.assertCodeFree(data.code);
     const now = new Date();
-    const event: EventRecord = { id: `event-${++this.seq}`, createdAt: now, updatedAt: now, ...data };
+    const event: EventRecord = {
+      ...data,
+      address: data.address ?? null,
+      latitude: data.latitude ?? null,
+      longitude: data.longitude ?? null,
+      id: `event-${++this.seq}`,
+      createdAt: now,
+      updatedAt: now,
+    };
     this.events.push(event);
     return event;
   }

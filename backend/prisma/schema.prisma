@@ -47,6 +47,9 @@ model Event {
   bookings Booking[]
   @@index([startsAt])
   @@map("events")
+  address   String?
+  latitude  Float?
+  longitude Float?
 }
 
 enum BookingStatus {

@@ -1,7 +1,13 @@
 import type { EventCategory, EventRecord } from './event.repository';
 
-export type EventSort = 'date' | 'price';
+export type EventSort = 'date' | 'price' | 'distance';
 export type SortOrder = 'asc' | 'desc';
+
+export interface NearPoint {
+  lat: number;
+  lng: number;
+  radiusKm: number;
+}
 
 export interface EventFilters {
   /** Free text: matches name, venue or code. */
@@ -15,6 +21,8 @@ export interface EventFilters {
   /** Inclusive bounds on the ticket price, in paise. */
   minPricePaise?: number;
   maxPricePaise?: number;
+  /** Only events with coordinates within radiusKm of this point. */
+  near?: NearPoint;
 }
 
 export interface EventSearchCriteria extends EventFilters {
@@ -26,8 +34,13 @@ export interface EventSearchCriteria extends EventFilters {
   pageSize: number;
 }
 
+/** An event in search results. distanceKm is present only for location searches. */
+export interface EventSearchItem extends EventRecord {
+  distanceKm?: number;
+}
+
 export interface EventSearchResult {
-  items: EventRecord[];
+  items: EventSearchItem[];
   total: number;
 }
 
