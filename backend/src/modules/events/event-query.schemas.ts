@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { eventCategory } from './event.schemas';
+import { pagingFields } from '../../common/pagination';
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -25,7 +26,7 @@ const paging = {
 };
 
 /** GET /api/events: paging only. Filtering lives on /search. */
-export const listEventsSchema = z.object(paging).strict();
+export const listEventsSchema = z.object(pagingFields).strict();
 
 export const searchEventsSchema = z
   .object({
@@ -39,6 +40,6 @@ export const searchEventsSchema = z
     maxPricePaise: z.coerce.number().int().min(0).optional(),
     sort: z.enum(['date', 'price']).optional(),
     order: z.enum(['asc', 'desc']).optional(),
-    ...paging,
+    ...pagingFields,
   })
   .strict();

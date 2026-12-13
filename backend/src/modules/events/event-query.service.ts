@@ -1,8 +1,9 @@
 import type { Clock } from '../../common/clock';
 import { ValidationError } from '../../common/errors';
-import type { Paged } from '../../common/pagination';
+import { DEFAULT_PAGE_SIZE, type Paged } from '../../common/pagination';
 import type { EventQueryRepository, EventFilters, EventSort, SortOrder } from './event-query.repository';
 import type { EventRecord } from './event.repository';
+
 
 export interface EventSearchInput extends EventFilters {
   sort?: EventSort;
@@ -11,7 +12,7 @@ export interface EventSearchInput extends EventFilters {
   pageSize?: number;
 }
 
-export const DEFAULT_PAGE_SIZE = 20;
+// export const DEFAULT_PAGE_SIZE = 20;
 
 /** Read side of events: upcoming list and search. Writes live in EventService. */
 export class EventQueryService {
