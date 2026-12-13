@@ -71,4 +71,33 @@ describe('AdminPage', () => {
     expect(String(sent('POST')[0])).toContain('/events/e1/add-seats');
     expect(JSON.parse(sent('POST')[1].body)).toEqual({ seats: 25 });
   });
+
+    it('sends the venue location when one is entered', async () => {
+    await click('Add event');
+    fill('Code', 'ANIME');
+    fill('Name', 'Anime Fest');
+    fill('Venue', 'Nagpur Arena');
+    fill('Starts at', '2030-06-01T12:00');
+    fill('Price (₹)', '499');
+    fill('Capacity', '200');
+    fill('Address', 'Civil Lines, Nagpur');
+    fill('Latitude', '21.1458');
+    fill('Longitude', '79.0882');
+    await click('Save event');
+
+    await waitFor(() => expect(sent('POST')).toBeDefined());
+    expect(JSON.parse(sent('POST')[1].body)).toMatchObject({
+      address: 'Civil Lines, Nagpur',
+      latitude: 21.1458,
+      longitude: 79.0882,
+    });
+  });
+
+  it('sends nulls when the location is left empty, so editing can clear it', async () => {
+    await click('Edit Jazz Night');
+    await click('Save event');
+
+    await waitFor(() => expect(sent('PUT')).toBeDefined());
+    expect(JSON.parse(sent('PUT')[1].body)).toMatchObject({ address: null, latitude: null, longitude: null });
+  });
 });
