@@ -6,6 +6,8 @@ import { getAvailability } from './availability';
 import { categoryLabel, categoryStyles } from './categories';
 import { formatDistance, googleMapsUrl, hasCoordinates } from './maps';
 import { SeatsMeter } from './SeatsMeter';
+import { DirectionsButton } from './DirectionsButton';
+
 
 interface EventCardProps {
   event: EventItem;
@@ -41,6 +43,7 @@ export function EventCard({ event, onBook, now = new Date() }: EventCardProps) {
       <p className="text-sm text-slate-600">
         <time dateTime={event.startsAt}>{formatEventDate(event.startsAt)}</time>
       </p>
+      <DirectionsButton event={event} />
       {canShowDirections && (
         <a
           href={googleMapsUrl(event)}
