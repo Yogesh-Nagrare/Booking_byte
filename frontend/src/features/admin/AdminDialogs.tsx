@@ -35,6 +35,7 @@ export function EventFormDialog({ event, onClose }: { event?: EventItem; onClose
   const save = useAdminAction(
     (data: FormData) => {
       const text = (key: string) => String(data.get(key) ?? '').trim();
+      const optionalNumber = (key: string) => (text(key) === '' ? null : Number(text(key)));
       const payload = {
         code: text('code'),
         name: text('name'),
@@ -42,6 +43,9 @@ export function EventFormDialog({ event, onClose }: { event?: EventItem; onClose
         category: text('category') as EventCategory,
         startsAt: new Date(text('startsAt')).toISOString(),
         pricePaise: rupeesToPaise(Number(text('price'))),
+        address: text('address') || null,
+        latitude: optionalNumber('latitude'),
+        longitude: optionalNumber('longitude'),
       };
       return event ? updateEvent(event.id, payload) : createEvent({ ...payload, capacity: Number(text('capacity')) });
     },
@@ -68,6 +72,14 @@ export function EventFormDialog({ event, onClose }: { event?: EventItem; onClose
         <TextField label="Starts at" name="startsAt" type="datetime-local" required defaultValue={event && toLocalInput(event.startsAt)} />
         <TextField label="Price (₹)" name="price" type="number" min={0} max={100000} step="0.01" required defaultValue={event && event.pricePaise / 100} />
         {!event && <TextField label="Capacity" name="capacity" type="number" min={1} max={100000} required />}
+        <TextField label="Address" name="address" maxLength={200} defaultValue={event?.address ?? ''} />
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Latitude" name="latitude" type="number" step="any" min={-90} max={90} defaultValue={event?.latitude ?? ''} />
+          <TextField label="Longitude" name="longitude" type="number" step="any" min={-180} max={180} defaultValue={event?.longitude ?? ''} />
+        </div>
+        <p className="text-xs text-slate-500">
+          Location is optional. Enter both coordinates (right-click a spot in Google Maps to copy them) or leave both empty.
+        </p>
         <Button type="submit" loading={save.isPending} className="w-full">Save event</Button>
       </form>
     </Modal>

@@ -6,8 +6,10 @@ export type EventSearchQuery = Record<string, string | number | undefined>;
 export const searchEvents = (query: EventSearchQuery) =>
   apiRequest<Paged<EventItem>>('/events/search', { query });
 
-export type EventPayload = Pick<EventItem, 'code' | 'name' | 'venue' | 'category' | 'startsAt' | 'pricePaise'>;
-
+export type EventPayload = Pick<
+  EventItem,
+  'code' | 'name' | 'venue' | 'category' | 'startsAt' | 'pricePaise' | 'address' | 'latitude' | 'longitude'
+>;
 export const createEvent = (body: EventPayload & { capacity: number }) =>
   apiRequest<EventItem>('/events', { method: 'POST', body });
 export const updateEvent = (id: string, body: EventPayload) =>
