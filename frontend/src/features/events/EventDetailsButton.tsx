@@ -24,7 +24,7 @@ export interface Details {
   days: Day[];
 }
 
-function DetailsForm({ eventId, initial, onDone }: { eventId: string; initial: Details; onDone: () => void }) {
+export function DetailsForm({ eventId, initial, onDone }: { eventId: string; initial: Details; onDone: () => void }) {
   const [description, setDescription] = useState(initial.description);
   const [imageUrl, setImageUrl] = useState(initial.imageUrl ?? '');
   const [days, setDays] = useState(initial.days.map((d) => ({ ...d, imageUrl: d.imageUrl ?? '' })));
