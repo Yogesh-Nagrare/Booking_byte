@@ -1,0 +1,90 @@
+.details { --d-ink: var(--ink, #1f1c1b); --d-accent: var(--accent, #d84b30); color: var(--d-ink); }
+.details__cover { width: 100%; height: 180px; object-fit: cover; border: 1.5px solid var(--d-ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--d-ink); }
+.details textarea, .details__day { width: 100%; border: 1.5px solid var(--d-ink); border-radius: 6px; padding: 8px; }
+
+/* ---------- level map ---------- */
+.map { border: 1.5px solid var(--d-ink); border-radius: 14px; box-shadow: 5px 5px 0 var(--d-ink); background: #e9eed8; padding: 0; }
+.map__board {
+  --node: clamp(46px, 11.5cqw, 68px);
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  container-type: inline-size;
+}
+.map__scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 12px; }
+
+/* level circle */
+.lvl { position: absolute; width: 0; height: 0; }
+.lnode {
+  position: absolute; left: 0; top: 0;
+  width: var(--node); aspect-ratio: 1; padding: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2.5px solid var(--d-ink);
+  background: radial-gradient(circle at 35% 28%, #ff9f82, var(--d-accent) 62%);
+  color: #fff;
+  font: 700 clamp(18px, 4.2cqw, 26px) 'Courier Prime', 'Courier New', monospace;
+  box-shadow: 0 5px 0 var(--d-ink), inset 0 -7px 0 rgb(0 0 0 / 0.16), inset 0 4px 0 rgb(255 255 255 / 0.35);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.lnode:hover, .lnode:focus-visible, .lnode--active { transform: translate(-50%, -50%) scale(1.1); }
+.lnode:focus-visible { outline: 3px solid var(--d-ink); outline-offset: 3px; }
+.lnode--final { background: radial-gradient(circle at 35% 28%, #ffe9a3, #f2b631 62%); color: var(--d-ink); }
+
+.lstars {
+  position: absolute; left: 0; top: 0;
+  transform: translate(-50%, calc(-50% - var(--node) * 0.78));
+  color: #f2b631;
+  font-size: clamp(11px, 2.6cqw, 16px);
+  letter-spacing: 1px;
+  -webkit-text-stroke: 1px var(--d-ink);
+  paint-order: stroke fill;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* day card */
+.lcard {
+  position: absolute;
+  transform: translateY(-6.5cqw);
+  padding: 0.55em 0.8em 0.65em;
+  background: #fbf5e8;
+  border: 1.5px solid var(--d-ink);
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 var(--d-ink);
+  font-size: clamp(10px, 2.35cqw, 15px);
+  line-height: 1.3;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.lcard--active { transform: translateY(-6.5cqw) scale(1.03); box-shadow: 6px 6px 0 var(--d-ink); }
+.lcard__day {
+  display: inline-block; margin-bottom: 0.3em; padding: 0 0.5em;
+  background: var(--d-accent); color: #fff;
+  border: 1px solid var(--d-ink); border-radius: 3px;
+  font: 700 0.78em 'Courier Prime', 'Courier New', monospace;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+.lcard__title { display: block; font: 700 1em 'Courier Prime', 'Courier New', monospace; }
+.lcard__note {
+  margin: 0.25em 0 0; font-style: italic;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.lcard--active .lcard__note { -webkit-line-clamp: unset; overflow: visible; }
+.lcard__hint { display: block; margin-top: 0.3em; font: 700 0.75em 'Courier Prime', 'Courier New', monospace; color: var(--d-accent); }
+
+/* photo reveal */
+.lcard__photo { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.25s ease; }
+.lcard__photo > div { min-height: 0; overflow: hidden; }
+.lcard--active .lcard__photo { grid-template-rows: 1fr; }
+.lcard__photo img {
+  display: block; width: 100%; height: 20cqw; max-height: 150px; margin-top: 0.5em;
+  object-fit: cover; border: 1.5px solid var(--d-ink); border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lnode, .lcard, .lcard__photo { transition: none; }
+}

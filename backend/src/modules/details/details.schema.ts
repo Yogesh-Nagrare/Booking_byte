@@ -1,10 +1,21 @@
 import { z } from 'zod';
 
+/** Accepts an https link, a /samples/ path, or a small uploaded JPEG (data URL). */
+const MAX_UPLOAD_CHARS = 1_500_000;
+
 const imageUrl = z
   .string()
   .trim()
-  .max(500)
-  .refine((v) => v === '' || v.startsWith('https://') || v.startsWith('/samples/'), 'Image link must start with https://')
+  .max(MAX_UPLOAD_CHARS)
+  .refine(
+    (v) =>
+      v === '' ||
+      v.startsWith('https://') ||
+      v.startsWith('/samples/') ||
+      v.startsWith('data:image/jpeg;base64,'),
+    'Image must be an https link or an uploaded picture',
+  )
+  .refine((v) => !v.startsWith('https://') || v.length <= 500, 'Image link is too long')
   .transform((v) => v || null);
 
 export const detailsSchema = z

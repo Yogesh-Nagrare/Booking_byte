@@ -117,3 +117,33 @@ article::before {
   background: var(--ink, #1e1b4b);
   transform: rotate(-45deg) scale(1.25);
 }
+
+/* wider details popup so the whole level map fits */
+[role="dialog"]:has(.details) {
+  width: min(56rem, 94vw) !important;
+  max-width: min(56rem, 94vw) !important;
+}
+.details { max-height: 82vh !important; }
+
+/* level map: stop the taped-card style leaking onto the level items */
+.details li,
+[role="dialog"] .details li {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0;
+}
+.details li::before,
+.details li::after {
+  content: none !important;
+}
+
+/* show the whole cover poster, uncropped */
+.details__cover {
+  display: block;
+  width: 100%;
+  height: auto !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  object-fit: contain !important;
+}

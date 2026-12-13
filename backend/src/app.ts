@@ -1,3 +1,4 @@
+import { detailsRoutes } from './modules/details/details.routes';
 import { checkInRoutes } from './modules/checkin/checkin.routes';
 import express from 'express';
 import cors from 'cors';
@@ -15,8 +16,8 @@ export function createApp(container: Container = buildContainer()) {
 
   app.use(helmet());
   app.use(cors({ origin: env.CORS_ORIGIN.split(',') }));
-  app.use(express.json());
-
+  // Event images are sent as resized data URLs, so allow bodies larger than the 100 KB default.
+  app.use(express.json({ limit: '6mb' }));
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
@@ -25,6 +26,7 @@ export function createApp(container: Container = buildContainer()) {
   app.use('/api/auth', authRoutes(container.authController));
   app.use('/api/events', eventRoutes(container.eventController, container.eventQueryController, container.tokens));
   app.use('/api', checkInRoutes(container.prisma, container.tokens));
+  app.use('/api', detailsRoutes(container.prisma, container.tokens));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

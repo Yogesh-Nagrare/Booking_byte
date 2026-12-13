@@ -33,6 +33,7 @@ enum EventCategory {
 }
 
 model Event {
+  detail          EventDetail?
   id             String        @id @default(uuid())
   code           String        @unique
   name           String
@@ -78,4 +79,14 @@ model Booking {
   @@index([userId, bookedAt])
   @@index([eventId])
   @@map("bookings")
+}
+model EventDetail {
+  eventId     String  @id @map("event_id")
+  description String  @default("")
+  imageUrl    String? @map("image_url")
+  days        Json    @default("[]")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@map("event_details")
 }
