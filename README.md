@@ -2,8 +2,8 @@
 
 A full-stack solution to the Incubyte TDD kata: browse events, book and cancel tickets, and manage events as an admin, with safety against overbooking.
 
-- **Live app:** [FILL: Vercel URL]
-- **API:** [FILL: Render URL]/api/health
+- **Live app:** https://booking-byte-snowy.vercel.app/
+- **API:** https://booking-byte.onrender.com/api/health
 
 The free hosting tier sleeps when idle, so the first request can take about a minute.
 
