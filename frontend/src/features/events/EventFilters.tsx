@@ -11,10 +11,47 @@ interface EventFiltersProps {
   onReset: () => void;
 }
 
+const RADIUS_OPTIONS = ['5', '10', '25', '50', '100', '500'];
+const DEFAULT_RADIUS = '25';
+const round4 = (n: number): string => String(Number(n.toFixed(4)));
+
 export function EventFilters({ value, onApply, onReset }: EventFiltersProps) {
   const [draft, setDraft] = useState(value);
+  const [locationError, setLocationError] = useState<string | null>(null);
   const set = <K extends keyof EventFilterState>(key: K, next: EventFilterState[K]) =>
     setDraft((current) => ({ ...current, [key]: next }));
+  const hasLocation = draft.lat !== '';
+
+  const findMe = () => {
+    setLocationError(null);
+    if (!navigator.geolocation) {
+      setLocationError('Your browser does not support location.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) =>
+        onApply({
+          ...draft,
+          lat: round4(coords.latitude),
+          lng: round4(coords.longitude),
+          radiusKm: draft.radiusKm || DEFAULT_RADIUS,
+          sort: 'distance',
+          page: 1,
+        }),
+      () => setLocationError('Could not get your location. Allow location access and try again.'),
+      { timeout: 10_000 },
+    );
+  };
+
+  const clearLocation = () =>
+    onApply({
+      ...draft,
+      lat: '',
+      lng: '',
+      radiusKm: '',
+      sort: draft.sort === 'distance' ? 'date' : draft.sort,
+      page: 1,
+    });
 
   return (
     <form
@@ -56,6 +93,7 @@ export function EventFilters({ value, onApply, onReset }: EventFiltersProps) {
           <option value="date">Soonest first</option>
           <option value="price-asc">Price: low to high</option>
           <option value="price-desc">Price: high to low</option>
+          {hasLocation && <option value="distance">Nearest first</option>}
         </SelectField>
         <TextField label="From date" type="date" value={draft.from} onChange={(e) => set('from', e.target.value)} />
         <TextField label="To date" type="date" value={draft.to} onChange={(e) => set('to', e.target.value)} />
@@ -76,6 +114,38 @@ export function EventFilters({ value, onApply, onReset }: EventFiltersProps) {
           onChange={(e) => set('maxPrice', e.target.value)}
         />
       </div>
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <Button variant="secondary" onClick={findMe}>
+          Use my location
+        </Button>
+        {hasLocation && (
+          <>
+            <div className="w-40">
+              <SelectField
+                label="Radius (km)"
+                value={draft.radiusKm || DEFAULT_RADIUS}
+                onChange={(e) => set('radiusKm', e.target.value)}
+              >
+                {RADIUS_OPTIONS.map((km) => (
+                  <option key={km} value={km}>
+                    {km}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <Button variant="secondary" onClick={clearLocation}>
+              Clear location
+            </Button>
+          </>
+        )}
+        {locationError && (
+          <p role="alert" className="text-sm text-red-600">
+            {locationError}
+          </p>
+        )}
+      </div>
+
       <div className="mt-4 flex justify-end gap-3">
         <Button variant="secondary" onClick={onReset}>
           Reset

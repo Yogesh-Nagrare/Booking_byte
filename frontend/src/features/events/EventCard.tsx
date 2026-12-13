@@ -4,6 +4,7 @@ import { formatEventDate } from '../../lib/dates';
 import { formatPaise } from '../../lib/money';
 import { getAvailability } from './availability';
 import { categoryLabel, categoryStyles } from './categories';
+import { formatDistance, googleMapsUrl, hasCoordinates } from './maps';
 import { SeatsMeter } from './SeatsMeter';
 
 interface EventCardProps {
@@ -15,6 +16,7 @@ interface EventCardProps {
 
 export function EventCard({ event, onBook, now = new Date() }: EventCardProps) {
   const availability = getAvailability(event, now);
+  const canShowDirections = hasCoordinates(event) || Boolean(event.address);
 
   return (
     <article className="flex flex-col rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200 transition hover:shadow-md">
@@ -32,9 +34,24 @@ export function EventCard({ event, onBook, now = new Date() }: EventCardProps) {
 
       <h2 className="mt-3 text-lg font-semibold leading-snug text-slate-900">{event.name}</h2>
       <p className="mt-1 text-sm text-slate-600">{event.venue}</p>
+      {event.address && <p className="text-sm text-slate-600">{event.address}</p>}
+      {event.distanceKm !== undefined && (
+        <p className="text-sm font-medium text-indigo-700">{formatDistance(event.distanceKm)} away</p>
+      )}
       <p className="text-sm text-slate-600">
         <time dateTime={event.startsAt}>{formatEventDate(event.startsAt)}</time>
       </p>
+      {canShowDirections && (
+        <a
+          href={googleMapsUrl(event)}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`Directions to ${event.name}`}
+          className="mt-1 w-fit text-sm font-semibold text-indigo-600 underline hover:text-indigo-700"
+        >
+          Directions
+        </a>
+      )}
 
       <div className="mt-4">
         <SeatsMeter event={event} />

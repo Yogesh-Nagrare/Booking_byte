@@ -1,27 +1,74 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import type { EventItem } from '../api/types';
 import { Button } from '../components/ui/Button';
 import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Pagination } from '../components/ui/Pagination';
+import { BookingDialog } from '../features/bookings/BookingDialog';
 import { EventCard } from '../features/events/EventCard';
 import { EventFilters } from '../features/events/EventFilters';
 import { EventGridSkeleton } from '../features/events/EventGridSkeleton';
+import { EventsMap } from '../features/events/EventsMap';
+import { hasCoordinates, type Located } from '../features/events/maps';
 import { parseFilters, toSearchParams, type EventFilterState } from '../features/events/search-params';
 import { useEvents } from '../features/events/useEvents';
+import { ViewToggle } from '../features/events/ViewToggle';
 import { getErrorMessage } from '../lib/errors';
-import { useState } from 'react';
-import type { EventItem } from '../api/types';
-import { BookingDialog } from '../features/bookings/BookingDialog';
 
+interface MapResultsProps {
+  items: EventItem[];
+  focusedId: string | null;
+  onFocus: (id: string) => void;
+  onBook: (event: EventItem) => void;
+  now: Date;
+}
+
+function MapResults({ items, focusedId, onFocus, onBook, now }: MapResultsProps) {
+  const located = items.filter((e): e is Located<EventItem> => hasCoordinates(e));
+  const missing = items.length - located.length;
+  const focused = items.find((e) => e.id === focusedId) ?? null;
+
+  return (
+    <div>
+      {located.length === 0 ? (
+        <p className="rounded-2xl bg-white p-8 text-center text-slate-600 shadow-sm ring-1 ring-slate-200">
+          No events on this page have a map location.
+        </p>
+      ) : (
+        <EventsMap events={located} selectedId={focusedId} onSelect={(event) => onFocus(event.id)} />
+      )}
+      {located.length > 0 && missing > 0 && (
+        <p className="mt-2 text-sm text-slate-600">
+          {missing} {missing === 1 ? 'event has' : 'events have'} no map location and only{' '}
+          {missing === 1 ? 'appears' : 'appear'} in list view.
+        </p>
+      )}
+      {focused && (
+        <section aria-label="Selected event" className="mt-4 max-w-md">
+          <EventCard event={focused} now={now} onBook={onBook} />
+        </section>
+      )}
+    </div>
+  );
+}
 
 export function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
   const filters = parseFilters(searchParams);
   const { data, isPending, isError, error, refetch, isFetching } = useEvents(filters);
 
   const apply = (next: EventFilterState) => setSearchParams(toSearchParams(next));
   const hasFilters = Boolean(
-    filters.q || filters.category || filters.from || filters.to || filters.minPrice || filters.maxPrice || filters.sort !== 'date',
+    filters.q ||
+      filters.category ||
+      filters.from ||
+      filters.to ||
+      filters.minPrice ||
+      filters.maxPrice ||
+      filters.lat ||
+      filters.sort !== 'date',
   );
   const now = new Date();
 
@@ -61,15 +108,30 @@ export function EventsPage() {
           </div>
         ) : (
           <div className={isFetching ? 'opacity-60 transition-opacity' : ''}>
-            <p className="mb-3 text-sm text-slate-600">{`${data.total} ${data.total === 1 ? 'event' : 'events'} found`}</p>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {data.items.map((event) => (
-                <EventCard key={event.id} event={event} now={now} onBook={setSelectedEvent} />              ))}
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-slate-600">{`${data.total} ${data.total === 1 ? 'event' : 'events'} found`}</p>
+              <ViewToggle value={filters.view} onChange={(view) => apply({ ...filters, view })} />
             </div>
+            {filters.view === 'map' ? (
+              <MapResults
+                items={data.items}
+                focusedId={focusedId}
+                onFocus={setFocusedId}
+                onBook={setSelectedEvent}
+                now={now}
+              />
+            ) : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {data.items.map((event) => (
+                  <EventCard key={event.id} event={event} now={now} onBook={setSelectedEvent} />
+                ))}
+              </div>
+            )}
             <Pagination page={filters.page} totalPages={data.totalPages} onChange={(page) => apply({ ...filters, page })} />
           </div>
         )}
       </section>
+
       {selectedEvent && <BookingDialog event={selectedEvent} onClose={() => setSelectedEvent(null)} />}
     </div>
   );
